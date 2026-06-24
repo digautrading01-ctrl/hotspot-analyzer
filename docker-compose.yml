@@ -1,0 +1,37 @@
+# One-command deploy: Flask app + background cron + optional DailyHotApi source
+# Usage: cp .env.example .env  →  fill in values  →  docker compose up -d --build
+
+services:
+  dailyhot-api:
+    image: imsyy/dailyhot-api:latest
+    restart: always
+    ports:
+      - "6688:6688"   # debug only — remove in production
+    environment:
+      - PORT=6688
+
+  app:
+    build: .
+    restart: always
+    depends_on:
+      - dailyhot-api
+    ports:
+      - "3000:3000"
+    environment:
+      - FLASK_ENV=production
+      - DATABASE_URL=file:/data/prod.db
+      - HOTLIST_PROVIDER=${HOTLIST_PROVIDER:-dailyhot}
+      - DAILYHOT_BASE_URL=http://dailyhot-api:6688
+      - SIXTYS_BASE_URL=${SIXTYS_BASE_URL:-https://60s.viki.moe/v2}
+      - AGGREGATE_INTERVAL_MINUTES=${AGGREGATE_INTERVAL_MINUTES:-45}
+      - YOUTUBE_API_KEY=${YOUTUBE_API_KEY:-}
+      - YOUTUBE_REGION=${YOUTUBE_REGION:-US}
+      - ENABLE_XIAOHONGSHU=${ENABLE_XIAOHONGSHU:-false}
+      - AGGREGATE_TOKEN=${AGGREGATE_TOKEN:-}
+    volumes:
+      - hotspot-data:/data
+
+# AI analysis is BYOK (visitor-supplied Claude key). Do NOT set ANTHROPIC_API_KEY here.
+
+volumes:
+  hotspot-data:
